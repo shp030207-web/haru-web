@@ -406,7 +406,6 @@ $('next').onclick=()=>buildWeeks(plus(monthOf(plus(month,31)),14));
 $('today').onclick=()=>buildWeeks(today,undefined,true);
 $('sun').onclick=()=>{state.first=0;save()};
 $('mon').onclick=()=>{state.first=1;save()};
-render();
 
 const manualKey='haru-manual-v1';
 let savedTimer;
@@ -420,7 +419,7 @@ const pomoKey='haru-pomodoro-v1';
 let savedPomo;
 try{savedPomo=JSON.parse(window.sessionStorage.getItem(pomoKey))}catch{}
 const pomo=createPomodoro(savedPomo);
-const timerWindow=$('timerWindow'),alarm=$('alarm');
+const timerWindow=$('timePanel'),alarm=$('alarm');
 let selectedTab='track',wakeUp;
 function selectTab(name){
  selectedTab=name;
@@ -430,7 +429,7 @@ function selectTab(name){
   tab.tabIndex=active?0:-1;
   $(id+'Panel').hidden=!active
  }
- if(timerWindow.open)$(name+'Tab').focus();
+ if(!timerWindow.hidden)$(name+'Tab').focus();
  paint()
 }
 function updatePomo(action){
@@ -458,7 +457,8 @@ function paint(){
  const trackLabel=(!t.running?'정지 ':'')+clock;
  const pomoLabel=(!counting?'정지 ':p.rest?'휴식 ':'')+countdown;
  const label=left===0?'00:00 종료':showPomo&&(selectedTab==='pomo'||!showTrack)?pomoLabel:showTrack?trackLabel:'';
- $('timerLabel').innerHTML=label||'타이머';
+ const caption=label||'타이머';
+ if($('timerLabel').textContent!==caption)$('timerLabel').textContent=caption;
  document.title=label?label+' | 하루계획':'하루계획 | 일정 캘린더';
  $('clock').textContent=clock;
  $('scope').textContent='다른 앱을 사용하거나 자리를 비운 시간도 포함됩니다.';
@@ -480,12 +480,22 @@ function updateTimer(action){
  try{window.sessionStorage.setItem(manualKey,JSON.stringify(timer))}catch{}
  paint()
 }
-$('focusBtn').onclick=()=>{
- if(timerWindow.open){timerWindow.close();return}
- timerWindow.show();selectTab(selectedTab)
-};
-$('timerMin').onclick=()=>timerWindow.close();
-$('timerClose').onclick=()=>{timerWindow.close();selectTab('track')};
+const timerButton=$('focusBtn');
+function setTimerVisible(visible){
+ timerWindow.hidden=!visible;
+ timerButton.setAttribute('aria-expanded',String(visible));
+ if(!visible){timerButton.focus();return}
+ selectTab(selectedTab);
+ if(timerWindow.style.left){
+  const rect=timerWindow.getBoundingClientRect();
+  positionTimer(rect.left,rect.top)
+ }
+}
+timerWindow.hidden=true;
+timerButton.onclick=()=>setTimerVisible(timerWindow.hidden);
+$('timerMin').onclick=()=>setTimerVisible(false);
+$('timerClose').onclick=()=>{setTimerVisible(false);selectTab('track')};
+timerWindow.onkeydown=e=>{if(e.key==='Escape')setTimerVisible(false)};
 for(const id of ['track','pomo']){
  const tab=$(id+'Tab');
  tab.onclick=()=>selectTab(id);
@@ -519,7 +529,7 @@ bar.onpointerdown=e=>{
 bar.onpointermove=e=>{if(drag)positionTimer(e.clientX-drag.x,e.clientY-drag.y)};
 bar.onlostpointercapture=()=>{drag=null};
 window.addEventListener('resize',()=>{
- if(timerWindow.open&&timerWindow.style.left){
+ if(!timerWindow.hidden&&timerWindow.style.left){
   const r=timerWindow.getBoundingClientRect();positionTimer(r.left,r.top)
  }
 });
@@ -528,6 +538,7 @@ document.addEventListener('visibilitychange',paint);
 window.addEventListener('focus',paint);
 paint();
 setInterval(paint,500);
+render();
 $('transfer').onclick=()=>{
  show('일정 백업',`<p class="note">일정은 기기와 브라우저별로 저장됩니다. 다른 기기로 옮기려면 여기서 내보낸 파일을 새 기기에서 가져오세요.</p>
  <div class="actions"><button id="exportData">내보내기</button><button id="importData">가져오기</button></div>

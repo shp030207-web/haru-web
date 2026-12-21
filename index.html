@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -120,7 +120,7 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 @media(max-width:480px){#settings{padding:6px}}
 @media(max-width:720px){.calendarActions{gap:5px}.tools{height:auto;min-height:78px;flex-wrap:wrap;padding:10px 0}h1{white-space:nowrap}}
 
-#timerWindow{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #aeb8c7;width:min(408px,96vw);max-width:96vw;max-height:94dvh;z-index:12;box-shadow:0 16px 52px #14203935;background:white}
+#timePanel{position:fixed;height:fit-content;max-height:94vh;overflow:auto;inset:0;margin:auto;padding:0;border:1px solid #aeb8c7;width:min(408px,96vw);max-width:96vw;max-height:94dvh;z-index:100;box-shadow:0 16px 52px #14203935;background:white}
 #windowBar{display:flex;align-items:center;gap:0;padding-left:15px;cursor:move;user-select:none;touch-action:none;background:color-mix(in srgb,var(--theme) 11%,#f7f8fa);border-bottom:1px solid var(--line)}
 #windowBar b{margin-right:auto;font-size:13px}
 #windowBar button{font:19px Arial;width:42px;height:36px;border:0;background:transparent}
@@ -129,12 +129,12 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 .timerTabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f3f6}
 .timerTabs button{font-size:14px;color:#616d80;border:0;background:transparent;border-top:3px solid transparent;border-bottom:1px solid var(--line);padding:12px 5px}
 .timerTabs button[aria-selected=true]{background:white;color:var(--blue);border-top-color:var(--theme);border-bottom-color:white}
-#timerWindow [role=tabpanel]{padding:24px 22px;text-align:center}
-#timerWindow .actions{margin:16px 0 0}
+#timePanel [role=tabpanel]{padding:24px 22px;text-align:center}
+#timePanel .actions{margin:16px 0 0}
 #clock,#pomoClock,#alarmTime{font:600 clamp(40px,11vw,60px)/1.5 Arial;font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
-#timerWindow small{display:block;line-height:1.6}
-#timerWindow a{color:var(--blue)}
-#timerWindow .phase{font-size:13px;color:var(--blue);font-weight:700}
+#timePanel small{display:block;line-height:1.6}
+#timePanel a{color:var(--blue)}
+#timePanel .phase{font-size:13px;color:var(--blue);font-weight:700}
 #alarm{padding:0;border:none;width:100vw;height:100dvh;max-height:none;max-width:none;background:var(--theme);margin:0}
 #alarm::backdrop{background:var(--theme)}
 #alarm[open]{display:grid;place-items:center}
@@ -234,7 +234,7 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 <button class="plain" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
 <button id="today">오늘</button>
 <div class="calendarActions">
-<button id="focusBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 5V2M18 8l2-2M12 9v5l3 2"/></svg><span id="timerLabel">타이머</span></button>
+<button id="focusBtn" type="button" aria-controls="timePanel" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 5V2M18 8l2-2M12 9v5l3 2"/></svg><span id="timerLabel">타이머</span></button>
 <button class="primary" id="add" aria-label="일정 추가"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span class="wide">일정 추가</span></button>
 </div>
 </div>
@@ -244,13 +244,13 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 <div class="switch"><button id="sun">일요일</button><button id="mon">월요일</button></div>
 <div class="field">컬러 팔레트</div>
 <div id="palette"></div>
-<small>장기의 두 항목에 같은 색을 선택하면 서로 바뀝니다.</small>
+<small>해야 하는 일과 하고 싶은 일은 서로 다른 색을 사용해야 해요. 같은 색을 선택하면 두 색이 서로 바뀌어요.</small>
 </div>
 <section id="undated" hidden><b>언젠가 하고 싶은 일</b><div id="loose"></div></section>
 <div id="calendar" tabindex="0" role="region" aria-label="연속 달력"></div>
 </main>
 <dialog id="modal"></dialog>
-<dialog id="timerWindow" aria-label="타이머">
+<div id="timePanel" role="dialog" aria-label="타이머" hidden>
  <div id="windowBar"><b>타이머</b><button id="timerMin" aria-label="최소화">−</button><button id="timerClose" aria-label="창 닫기">×</button></div>
  <div class="timerTabs" role="tablist" aria-label="타이머 종류">
   <button id="trackTab" role="tab" aria-selected="true" aria-controls="trackPanel">기본 타이머</button>
@@ -266,7 +266,7 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
   <small>25분 집중 · 5분 휴식</small>
   <div class="actions"><button id="pomoReset">초기화</button><button id="pomoToggle" class="primary">시작</button></div>
  </section>
-</dialog>
+</div>
 <dialog id="alarm" role="alertdialog" aria-labelledby="alarmMessage">
  <section><h2 id="alarmMessage"></h2><div id="alarmTime">00:00</div>
  <div class="actions"><button id="alarmAck">확인</button><button class="primary" id="alarmNext">휴식 시작</button></div></section>
