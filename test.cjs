@@ -1,4 +1,4 @@
-﻿const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function element(){
  return {children:[],querySelectorAll(){return []},showModal(){this.open=true},show(){this.open=true},close(){this.open=false},focus(){},select(){},style:{setProperty(){}},classList:{add(){},toggle(){}},setAttribute(k,v){this[k]=v},replaceChildren(){this.children=[]},append(child){this.children.push(child);child.parent=this},remove(){this.parent.children.splice(this.parent.children.indexOf(this),1)}}
 }
@@ -255,21 +255,19 @@ console.log('Short schedule creation, time validation, display and editing passe
 console.log('Today alignment, guide and busy week passed');
 console.log('Continuous weeks, year boundaries and scroll position passed');
 console.log('Calendar, undated tasks and palette passed');
-`,{assert,console,document,createTracker:require('./timer.js'),window:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},setInterval(){},setTimeout(){},clearTimeout(){},createPomodoro:require("./timer.js").createPomodoro});
-const clock=require('./timer.js')(0),t=clock.state;
-clock.command('start',0);
-for(let i=1;i<=3600;i++)clock.observe(i*1000,0);
-assert.equal(t.elapsed,3600000);
-assert.ok(t.running);
-clock.observe(3610000,10000);
-assert.ok(t.away&&!t.running&&t.pausedByIdle);
-assert.equal(t.elapsed,3610000);
-clock.observe(3620000,20000);
-assert.ok(!t.running&&t.pausedByIdle);
-clock.observe(3650000,0);
-assert.equal(t.elapsed,3610000);
-assert.ok(t.running&&!t.pausedByIdle);
-assert.equal(t.offline,40000);
+`,{assert,console,document,createStopwatch:require('./timer.js').createStopwatch,window:{addEventListener(){}},localStorage:{getItem(){},setItem(){}},setInterval(){},setTimeout(){},clearTimeout(){},createPomodoro:require("./timer.js").createPomodoro});
+const watch=require('./timer.js').createStopwatch();
+watch.command('start',1000);
+assert.equal(watch.elapsed(3601000),3600000);
+watch.command('pause',3601000);
+assert.equal(watch.elapsed(9000000),3600000);
+watch.command('start',9000000);
+assert.equal(watch.elapsed(9005000),3605000);
+const restored=require('./timer.js').createStopwatch(JSON.parse(JSON.stringify(watch.state)));
+assert.equal(restored.elapsed(9010000),3610000);
+watch.command('reset',9010000);
+assert.equal(watch.elapsed(9500000),0);
+assert.equal(watch.state.running,false);
 const {createPomodoro}=require('./timer.js');
 const pom=createPomodoro();
 pom.command('start',0);
@@ -287,35 +285,7 @@ resumed.command('start',2000000);
 assert.equal(resumed.remaining(2300000),0);
 resumed.command('next',2300000);
 assert.equal(resumed.duration(),1500000);
-const tracker=require('./timer.js')(0);
-tracker.command('start',5000);
-tracker.observe(65000,5000);
-assert.equal(tracker.state.elapsed,15000);
-tracker.observe(80000,20000);
-assert.equal(tracker.state.elapsed,20000);
-tracker.command('pause',82000);
-tracker.observe(90000,0);
-tracker.observe(94000,0);
-assert.equal(tracker.state.elapsed,20000);
-assert.ok(!tracker.state.running);
-tracker.command('start',95000);
-tracker.observe(99000,0);
-assert.equal(tracker.state.elapsed,24000);
-console.log('Tracking and Pomodoro passed');
-
-// Repeated typing without mouse activity, followed by an idle gap and a new key.
-const typing=require('./timer.js')(0);
-typing.command('start',0);
-for(let ms=200;ms<=30000;ms+=200)typing.observe(ms,ms%5000);
-assert.equal(typing.state.elapsed,30000);
-typing.observe(45000,15000);
-assert.equal(typing.state.elapsed,40000);
-assert.ok(typing.state.pausedByIdle);
-typing.observe(47200,200);
-assert.ok(typing.state.running);
-assert.equal(typing.state.elapsed,40200);
-console.log('Keyboard activity timing passed');
-
+console.log('Elapsed timer and Pomodoro passed');
 const page=fs.readFileSync('index.html','utf8');
 const bundled=fs.readFileSync('하루계획.html','utf8');
 assert.equal(page.split('</style>')[0],bundled.split('</style>')[0]);
@@ -323,3 +293,9 @@ assert.ok(page.includes('label:has(#shortTerm)')&&page.includes('.choices label:
 assert.ok(!page.includes('#form[data-schedule='));
 assert.ok(page.includes('input[type=date],input[type=number],textarea'));
 console.log('Shared calendar styles and standalone copy passed');
+
+const expected=page.replace(/<script src="(timer|app)\.js"><\/script>/g,
+ (_,name)=>'<script>\n'+fs.readFileSync(name+'.js','utf8')+'</script>');
+assert.equal(bundled,expected);
+assert.equal(fs.readFileSync('haru-web/dist/index.html','utf8'),expected);
+console.log('Both bundled pages match the source');

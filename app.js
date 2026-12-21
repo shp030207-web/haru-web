@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const $=id=>document.getElementById(id), modal=$('modal'), weekdays='일월화수목금토';
 const pad=n=>String(n).padStart(2,'0');
 const key=d=>[d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
@@ -394,8 +394,8 @@ $('guide').onclick=()=>show('하루계획 사용설명서',`
  <p>‘해야 하는 일’에서 ‘단기’를 고르고 시행일과 시간을 입력하세요. 분은 10분 단위로 반올림돼요. 단기 일정은 반복 일정과 함께 시간순으로 보여요.</p></li>
  <li><b>여유 시간 두기</b>
  <p>금방 끝날 것 같아도 준비에 시간이 들 수 있어요. 장기 일정에 기본 여유 20%를 더하면 예상한 50분이 60분이 돼요.</p></li>
- <li><b>집중 타이머 고르기</b>
- <p>웹에서 다른 앱을 쓸 때는 수동 측정을 선택하고 직접 멈춰 주세요. 자동 감지는 10초간 입력이 없으면 멈추고 다시 입력하면 이어져요. 독서할 때는 입력 없이도 작동하는 뽀모도로로 25분 집중하고 5분 쉬어 보세요.</p></li>
+ <li><b>타이머 고르기</b>
+ <p>기본 타이머는 시작부터 직접 멈출 때까지 시간을 잽니다. 뽀모도로 타이머로는 25분 집중하고 5분 쉴 수 있어요.</p></li>
  <li><b>진행도 저장하기</b>
  <p>장기 일정 막대에서 진행도를 저장하면 남은 작업 시간을 마감일까지 자동으로 나눠요. 하루 분량과 달력의 빈 시간을 비교해 보세요.</p></li>
  </ol>
@@ -408,40 +408,10 @@ $('sun').onclick=()=>{state.first=0;save()};
 $('mon').onclick=()=>{state.first=1;save()};
 render();
 
-const fileKey=window.location?.protocol==='file:'&&window.haruSession;
-const desktop=!!(window.desktopMode||fileKey);
-const activityURL=fileKey?'http://127.0.0.1:17836/activity':'/activity';
 const manualKey='haru-manual-v1';
-let snapshot;
-if(!desktop)try{snapshot=JSON.parse(window.sessionStorage.getItem(manualKey))}catch{}
-let manual=!!snapshot && Number.isFinite(snapshot.elapsed)&&snapshot.elapsed>=0&&Number.isFinite(snapshot.at);
-let local=createTracker(Date.now(),manual?Infinity:10000);
-if(manual){
- local.state.elapsed=snapshot.elapsed+(snapshot.running?Math.max(0,Date.now()-snapshot.at):0);
- if(snapshot.running)local.command('start',Date.now())
-}
-function saveMode(now){
- try{
-  if(manual)window.sessionStorage.setItem(manualKey,JSON.stringify({elapsed:timer.elapsed,running:timer.running,at:now}));
-  else window.sessionStorage.removeItem(manualKey)
- }catch{}
-}
-function changeMode(next){
- if(desktop||manual===next)return;
- sync();
- const now=Date.now(),previous=timer;
- manual=next;
- local=createTracker(now,manual?Infinity:10000);
- timer=local.state;
- timer.elapsed=previous.elapsed;
- if(previous.running)local.command('start',now);
- lastActivity=now;
- saveMode(now);paint()
-}
-$('trackModes').hidden=desktop;
-$('autoTrack').onclick=()=>changeMode(false);
-$('manualTrack').onclick=()=>changeMode(true);
-let timer=local.state,connected=!desktop,lastActivity=Date.now();
+let savedTimer;
+try{savedTimer=JSON.parse(window.sessionStorage.getItem(manualKey))}catch{}
+const stopwatch=createStopwatch(savedTimer),timer=stopwatch.state;
 function format(ms){
  const secs=Math.max(0,Math.floor(ms/1000));
  return (secs>=3600?pad(Math.floor(secs/3600))+':':'')+pad(Math.floor(secs/60)%60)+':'+pad(secs%60)
@@ -480,24 +450,20 @@ function finishAlarm(startNext){
  if(startNext)updatePomo('start')
 }
 function paint(){
- const t=timer,clock=format(t.elapsed);
+ const t=timer,clock=format(stopwatch.elapsed(Date.now()));
  const left=pomo.remaining(Date.now()),p=pomo.state;
  const countdown=format(Math.ceil(left/1000)*1000),counting=p.deadline!==null;
  const showPomo=counting||left<pomo.duration()||p.rest;
- const showTrack=t.running||t.elapsed||t.pausedByIdle;
+ const showTrack=t.running||t.elapsed;
  const trackLabel=(!t.running?'정지 ':'')+clock;
  const pomoLabel=(!counting?'정지 ':p.rest?'휴식 ':'')+countdown;
  const label=left===0?'00:00 종료':showPomo&&(selectedTab==='pomo'||!showTrack)?pomoLabel:showTrack?trackLabel:'';
- $('timerLabel').innerHTML=label||'집중<span class="wide"> 타이머</span>';
+ $('timerLabel').innerHTML=label||'타이머';
  document.title=label?label+' | 하루계획':'하루계획 | 일정 캘린더';
  $('clock').textContent=clock;
- $('scope').textContent=manual?'다른 앱 사용 중이나 자리를 비운 시간도 포함합니다.':!desktop?'이 탭의 터치·키보드·마우스 입력이 10초간 없으면 멈춥니다.':!connected?'Windows 연결 끊김':t.keyboardRecent?'Windows 전체 · 최근 10초 내 키보드 입력 감지':'Windows 전체 · 키보드 및 마우스 감지 중';
- $('connectHelp').hidden=!desktop||connected;
- $('autoTrack').setAttribute('aria-pressed',String(!manual));
- $('manualTrack').setAttribute('aria-pressed',String(manual));
- $('toggle').textContent=t.pausedByIdle?'자동 재개 끄기':t.running?'일시정지':t.elapsed?'계속하기':'시작';
- $('toggle').disabled=$('reset').disabled=!connected;
- $('reason').textContent=!connected?'실행기 연결 대기':t.pausedByIdle?'입력 대기 · 자동 일시정지':t.running?'집중 시간 측정 중':t.elapsed?'일시정지':manual?'직접 멈출 때까지 기록합니다':'입력 활동 시간만 기록합니다';
+ $('scope').textContent='다른 앱을 사용하거나 자리를 비운 시간도 포함됩니다.';
+ $('toggle').textContent=t.running?'일시정지':t.elapsed?'계속하기':'시작';
+ $('reason').textContent=t.running?'측정 중':t.elapsed?'일시정지':'시작을 누르면 시간을 잽니다';
  $('pomoPhase').textContent=p.rest?'휴식 시간':'집중 시간';
  $('pomoClock').textContent=countdown;
  $('pomoToggle').textContent=counting?'일시정지':left<pomo.duration()?'계속하기':'시작';
@@ -509,28 +475,14 @@ function paint(){
  const current=key(new Date());
  if(current!==today){today=current;render()}
 }
-let queue=Promise.resolve(),busy=false;
-function sync(action=''){
- if(!desktop){
-  const now=Date.now();
-  local.observe(now,now-lastActivity);
-  if(action){local.command(action,now);saveMode(now)}
-  paint();return
- }
- if(!action&&busy)return;
- busy=true;
- queue=queue.then(async()=>{
-  try{
-   const response=await fetch(activityURL+(action?'?action='+action:''),{method:action?'POST':'GET',headers:{'X-Haru':fileKey||'1'},signal:AbortSignal.timeout(3000)});
-   if(!response.ok)throw Error();
-   timer=await response.json();connected=true
-  }catch{connected=false}
-  finally{busy=false;paint()}
- })
+function updateTimer(action){
+ stopwatch.command(action,Date.now());
+ try{window.sessionStorage.setItem(manualKey,JSON.stringify(timer))}catch{}
+ paint()
 }
 $('focusBtn').onclick=()=>{
  if(timerWindow.open){timerWindow.close();return}
- timerWindow.show();selectTab(selectedTab);sync()
+ timerWindow.show();selectTab(selectedTab)
 };
 $('timerMin').onclick=()=>timerWindow.close();
 $('timerClose').onclick=()=>{timerWindow.close();selectTab('track')};
@@ -544,8 +496,8 @@ for(const id of ['track','pomo']){
   }
  }
 }
-$('toggle').onclick=()=>sync(timer.running||timer.pausedByIdle?'pause':'start');
-$('reset').onclick=()=>sync('reset');
+$('toggle').onclick=()=>updateTimer(timer.running?'pause':'start');
+$('reset').onclick=()=>updateTimer('reset');
 $('pomoToggle').onclick=()=>updatePomo(pomo.state.deadline===null?'start':'pause');
 $('pomoReset').onclick=()=>updatePomo('reset');
 $('alarmAck').onclick=()=>finishAlarm(false);
@@ -572,17 +524,10 @@ window.addEventListener('resize',()=>{
  }
 });
 scheduleAlarm();
-if(!desktop){
- const activity=()=>{
-  const now=Date.now();
-  local.observe(now,0);lastActivity=now;
- };
- for(const event of ['pointermove','pointerdown','keydown','wheel','click','touchstart','touchmove','input'])window.addEventListener(event,activity,{passive:true,capture:true});
-}
-document.addEventListener('visibilitychange',()=>{paint();sync()});
-window.addEventListener('focus',()=>sync());
-sync();
-setInterval(()=>{if(desktop)paint();sync()},500);
+document.addEventListener('visibilitychange',paint);
+window.addEventListener('focus',paint);
+paint();
+setInterval(paint,500);
 $('transfer').onclick=()=>{
  show('일정 백업',`<p class="note">일정은 기기와 브라우저별로 저장됩니다. 다른 기기로 옮기려면 여기서 내보낸 파일을 새 기기에서 가져오세요.</p>
  <div class="actions"><button id="exportData">내보내기</button><button id="importData">가져오기</button></div>
@@ -609,4 +554,3 @@ $('transfer').onclick=()=>{
   }catch{alert('하루계획 백업 파일을 확인하세요.')}
  };
 };
-

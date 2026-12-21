@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -219,9 +219,6 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
  .datePair #start{grid-row:2}
  .datePair .dateLine{margin-top:6px}
 }
-#trackModes:not([hidden]){display:flex;margin-bottom:16px}
-#trackModes button{flex:1;font-size:14px;min-height:40px}
-#trackModes button[aria-pressed=true]{background:#e4f5f5;border-color:#579699;color:#173c42;font-weight:700}
 </style>
 <header>
 <div class="brand">하루계획</div>
@@ -237,7 +234,7 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 <button class="plain" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
 <button id="today">오늘</button>
 <div class="calendarActions">
-<button id="focusBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 5V2M18 8l2-2M12 9v5l3 2"/></svg><span id="timerLabel">집중<span class="wide"> 타이머</span></span></button>
+<button id="focusBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 5V2M18 8l2-2M12 9v5l3 2"/></svg><span id="timerLabel">타이머</span></button>
 <button class="primary" id="add" aria-label="일정 추가"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span class="wide">일정 추가</span></button>
 </div>
 </div>
@@ -253,17 +250,15 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
 <div id="calendar" tabindex="0" role="region" aria-label="연속 달력"></div>
 </main>
 <dialog id="modal"></dialog>
-<dialog id="timerWindow" aria-label="집중 타이머">
- <div id="windowBar"><b>집중 타이머</b><button id="timerMin" aria-label="최소화">−</button><button id="timerClose" aria-label="창 닫기">×</button></div>
+<dialog id="timerWindow" aria-label="타이머">
+ <div id="windowBar"><b>타이머</b><button id="timerMin" aria-label="최소화">−</button><button id="timerClose" aria-label="창 닫기">×</button></div>
  <div class="timerTabs" role="tablist" aria-label="타이머 종류">
-  <button id="trackTab" role="tab" aria-selected="true" aria-controls="trackPanel">집중 트래커</button>
+  <button id="trackTab" role="tab" aria-selected="true" aria-controls="trackPanel">기본 타이머</button>
   <button id="pomoTab" role="tab" aria-selected="false" aria-controls="pomoPanel" tabindex="-1">뽀모도로 타이머</button>
  </div>
  <section id="trackPanel" role="tabpanel" aria-labelledby="trackTab">
-  <div id="trackModes" hidden><button id="autoTrack" aria-pressed="true">자동 감지</button><button id="manualTrack" aria-pressed="false">수동 측정</button></div>
   <div id="reason"  class="phase"></div><div id="clock" role="timer">00:00</div>
   <small id="scope"></small>
-  <small id="connectHelp" hidden>다른 앱의 입력을 감지하려면 하루계획실행.cmd를 실행하고 이 페이지를 새로고침하세요. <a href="http://127.0.0.1:17836/" target="_blank" rel="noopener">Windows용 달력 열기</a></small>
   <div class="actions"><button id="reset">초기화</button><button id="toggle" class="primary">시작</button></div>
  </section>
  <section id="pomoPanel" role="tabpanel" aria-labelledby="pomoTab" hidden>
@@ -276,8 +271,7 @@ main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.pl
  <section><h2 id="alarmMessage"></h2><div id="alarmTime">00:00</div>
  <div class="actions"><button id="alarmAck">확인</button><button class="primary" id="alarmNext">휴식 시작</button></div></section>
 </dialog>
-<script src="haru-session.js"></script>
 <script src="timer.js"></script>
 <script src="app.js"></script>
+</body>
 </html>
-

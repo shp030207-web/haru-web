@@ -1,40 +1,24 @@
-﻿'use strict';
-function createTracker(now,idleLimit=10000){
- const state={running:false,elapsed:0,pausedByIdle:false,online:0,offline:0,away:false};
- let last=now,input=now;
- function advance(end){
-  if(end<last)return;
-  const active=Math.max(0,Math.min(end,input+idleLimit)-last);
-  state.online+=active;
-  state.offline+=end-last-active;
-  state.away=end>=input+idleLimit;
-  if(state.running||state.pausedByIdle){
-   state.elapsed+=active;
-   state.pausedByIdle=state.away;
-   state.running=!state.away;
-  }
-  last=end;
+'use strict';
+// Use timestamps so throttled background callbacks never lose elapsed time.
+function createStopwatch(saved){
+ const state={elapsed:0,running:false,at:0};
+ if(saved&&Number.isFinite(saved.elapsed)&&saved.elapsed>=0&&Number.isFinite(saved.at)&&typeof saved.running==='boolean'){
+  state.elapsed=saved.elapsed;state.running=saved.running;state.at=saved.at
  }
- function observe(end,idle){
-  const next=end-idle;
-  if(next>input+30){
-   advance(next);
-   input=next;
-  }
-  advance(end);
+ function elapsed(now){
+  return state.elapsed+(state.running?Math.max(0,now-state.at):0)
  }
- function command(action,time){
-  advance(time);
-  if(action==='reset'){
-   state.running=false;state.elapsed=0;state.pausedByIdle=false
-  }else if(action==='pause'){state.running=false;state.pausedByIdle=false}
-  else if(action==='start'){
-   input=time;state.away=false;state.running=true;state.pausedByIdle=false
+ function command(action,now){
+  if(action==='start'&&!state.running){
+   state.at=now;state.running=true
+  }else if(action==='pause'&&state.running){
+   state.elapsed=elapsed(now);state.running=false
+  }else if(action==='reset'){
+   state.elapsed=0;state.at=0;state.running=false
   }
  }
- return {state,observe,command};
+ return {state,elapsed,command}
 }
-// The countdown uses an absolute deadline and never samples user activity.
 function createPomodoro(saved){
  const state={rest:false,remaining:1500000,deadline:null,...saved};
  function duration(){return (state.rest?5:25)*60000}
@@ -55,6 +39,4 @@ function createPomodoro(saved){
  }
  return {state,remaining,command,duration};
 }
-if(typeof module!=='undefined')module.exports=createTracker;
-
-if(typeof module!=='undefined')module.exports.createPomodoro=createPomodoro;
+if(typeof module!=='undefined')module.exports={createStopwatch,createPomodoro};
