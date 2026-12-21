@@ -1,0 +1,283 @@
+﻿<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>하루계획 | 일정 캘린더</title>
+<style>
+*{box-sizing:border-box;border-radius:0}
+:root{--control:42px;--field-size:14px;--gap:12px;--label-gap:6px;--section-gap:16px;--dialog-pad:24px;--edge:#ced5df;--ink:#182132;--subtle:#58667a}
+body{margin:0;color:var(--ink);font:15px/1.5 "Pretendard","Malgun Gothic",sans-serif;--blue:#245bea;--line:#dce1e9;--selection:color-mix(in srgb,var(--theme) 18%,white)}
+button,input,select,textarea{font:inherit;color:inherit;background:white;border:1px solid var(--edge);padding:9px 12px;min-width:0}
+button{cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:hover{background:var(--selection);color:var(--blue)}
+.primary,.primary:hover{background:var(--blue);color:white;border-color:var(--blue)}
+.primary:hover{background:color-mix(in srgb,var(--blue) 90%,black)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
+header,.row,.brand,.tools{display:flex;align-items:center;gap:12px}
+header{gap:6px;height:78px;border-bottom:1px solid var(--line);padding:0 4%}
+.brand{font-size:21px;font-weight:800;letter-spacing:-1px;gap:9px;margin-right:auto}
+
+header button,.calendarActions button{font-size:var(--field-size);height:var(--control);padding:0 16px}
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header,.tools{flex:none}
+main{margin:0 4%;display:flex;flex-direction:column;min-height:0;flex:1}
+#undated{max-height:18dvh;overflow:auto;flex:none}
+.tools{height:110px}
+h1{font-size:31px;letter-spacing:-1.4px;margin:0 10px 0 0}
+.plain{border:0;padding:7px;background:transparent}
+#next{margin-left:-12px}
+#today{font-size:13px;padding:7px 14px}
+
+#calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid #263449;border-left:1px solid var(--line);position:relative;flex:1;min-height:0;overflow:auto;overflow-anchor:none;grid-template-rows:42px;grid-auto-rows:max-content;align-content:start;overscroll-behavior-y:contain}
+#calendar>div{border:solid var(--line);border-width:0 1px 1px 0}
+.weekday{position:sticky;top:0;z-index:4;background:#f7f9fc;font-size:14px;font-weight:bold;display:grid;place-items:center}
+.sun{color:#dc4950}.sat{color:#2962d8}
+.day{padding:7px;cursor:pointer;min-width:0}
+.day:hover{background:#f7faff}
+.alternate{background:#f7f9fb}
+.monthStart .date{width:auto;padding:0 5px;font-weight:700;background:color-mix(in srgb,var(--theme) 25%,white);color:#172234}
+@media(max-width:720px){.monthStart .date{font-size:11px;padding:0 1px;letter-spacing:-.6px}}
+@media(max-height:510px){header{height:44px}.tools{min-height:50px;height:auto;padding:4px 0}#undated{max-height:12dvh;margin-bottom:4px}#calendar{grid-template-rows:28px}}
+.date{font:600 15px Arial;border:none;padding:0;width:29px;height:29px;background:transparent}
+.day.past{background:#f1f2f4}
+.day.past.alternate{background:#edeff1}
+.day.past .date{color:#717781}
+.day.past.monthStart .date{background:#e2e5e9}
+.day.past:hover{background:#e9edf2}
+.now{font-size:12px;font-weight:bold;color:var(--blue);margin-left:7px}
+.event{display:block;width:100%;text-align:left;margin-top:5px;border:none;border-left:3px solid #4677ed;background:#e7efff;color:#214994;font-size:13px;padding:5px 7px;white-space:normal;overflow-wrap:anywhere}
+.event b,.band>div{font-weight:600;min-width:0}
+.event span{display:block;font-size:12px;color:#566f9b;font-weight:400}
+.event strong{color:#10264c;font-weight:800;display:block}
+.repeat{background:#f1f3f6;color:#485567;border-color:#9aa7bc;font-weight:500}
+.done{opacity:.6;text-decoration:line-through}
+dialog,#preferences{border:none;padding:var(--dialog-pad);width:min(440px,95vw);max-height:92dvh;overflow:auto;color:inherit;box-shadow:0 12px 48px #13234324}
+dialog::backdrop,#preferences::backdrop{background:#14203959}
+h2{font-size:21px;margin:0 auto 0 0}
+h3{overflow-wrap:anywhere}
+label,.field{display:block;margin:var(--section-gap) 0 var(--label-gap);font-size:var(--field-size);font-weight:600}
+input,select,textarea{width:100%;display:block;margin-top:var(--label-gap);font-weight:400;accent-color:var(--blue)}
+.row>*{flex:1}.row button.plain{flex:none;font-size:22px;line-height:1}
+.tabs{margin-top:var(--section-gap)}
+small,.note{color:var(--subtle);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{background:#f4f7fc;padding:12px;margin:16px 0}
+.actions{display:flex;gap:var(--gap);margin-top:20px}
+.actions button{min-height:var(--control);font-size:var(--field-size)}
+.actions .primary{flex:1}
+.danger{color:#c33}
+.days{display:flex;gap:4px}
+.days label{flex:1;margin:0;text-align:center;cursor:pointer;border:1px solid var(--line);padding:6px 0}
+.days input{margin:4px auto;width:auto}
+[hidden]{display:none!important}
+@media(max-width:720px){
+header{height:62px;gap:6px;padding:0 3%}.brand{font-size:17px;gap:4px}
+header button,.calendarActions button{padding:0 9px;height:36px;font-size:12px}.wide{display:none}
+main{margin:0 2%}.tools{height:78px;gap:4px}h1{font-size:20px;margin-right:0}.plain{padding:4px}#next{margin-left:-4px}
+#today{padding:6px;font-size:11px}.day{padding:2px}.date{width:23px;height:24px;font-size:13px}.now{display:none}
+.event{font-size:11px;padding:3px 1px;border-left-width:2px}.event span{font-size:10px}
+#calendar{grid-template-rows:34px}
+:root{--dialog-pad:18px;--gap:8px;--section-gap:14px}.row{gap:var(--gap)}
+}
+@media(max-width:480px){#focusBtn svg{display:none}header{gap:3px}.brand{font-size:15px}header button,.calendarActions button{padding:0 5px}}
+
+.week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));--date-height:41px;min-height:max(103px,calc((100dvh - 232px)/5));isolation:isolate}
+.week .day{border:solid var(--line);border-width:0 1px 1px 0}
+.routines{min-height:10px;z-index:1;pointer-events:none;padding:0 5px 6px;min-width:0}
+.routines button{pointer-events:auto}
+.band{min-height:max-content;z-index:1;width:auto;min-width:0;margin:2px 5px;display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;align-items:center}
+.band.continued{margin-left:0;border-left:0}
+.band.extends{margin-right:0}
+#progress{appearance:none;margin:14px -8px;width:calc(100% + 16px);padding:0;border:0;height:24px;background:linear-gradient(to right,var(--blue) var(--p),#dce1e9 var(--p)) center / calc(100% - 16px) 5px no-repeat;cursor:pointer}
+#progress::-webkit-slider-thumb{appearance:none;width:16px;height:16px;background:var(--blue)}
+#progress::-moz-range-thumb{width:16px;height:16px;background:var(--blue);border:0}
+@media(max-width:720px){.week{--date-height:29px;min-height:82px}.band{margin-inline:2px}.routines{padding-inline:2px}}
+
+.calendarActions{display:flex;gap:12px;margin-left:auto}
+#settings{padding:0 12px}
+#settings svg{width:17px;height:17px}
+#preferences{border:1px solid var(--line)}
+
+.current .date,.current .date:hover{color:#000;background:transparent;font-weight:700}
+#palette{margin:10px 0 15px;border-top:1px solid var(--line)}
+.colorOptions{display:grid;grid-template-columns:98px repeat(7,minmax(0,1fr));gap:8px;align-items:center;padding:12px 3px;border-bottom:1px solid var(--line)}
+.colorOptions span{font-size:14px;font-weight:600}
+.colorOptions button{background:var(--chip);padding:0;height:32px;border:0}
+.colorOptions button:hover,.colorOptions button:focus-visible{outline:2px solid #606b78;outline-offset:2px}
+.colorOptions button[aria-pressed=true]{outline:2px solid #192330;outline-offset:2px}
+.colorOptions button[aria-pressed=true]::after{content:'';width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg);filter:drop-shadow(0 1px 1px #18213299)}
+@media(max-width:410px){.colorOptions{grid-template-columns:repeat(7,minmax(0,1fr))}.colorOptions span{grid-column:1/-1}}
+#undated{margin-bottom:18px;font-size:13px}
+#loose{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:5px}
+.band{--tone:var(--must)}
+.band.want{--tone:var(--want)}
+.band,.shortEvent{background:color-mix(in srgb,var(--tone) 24%,white);border-color:var(--tone);color:color-mix(in srgb,var(--tone) 42%,#101722)}
+.band:hover,.shortEvent:hover{background:color-mix(in srgb,var(--tone) 36%,white)}
+.band span{color:color-mix(in srgb,var(--tone) 32%,#364050)}
+#loose button{margin:4px 0 0}
+.current{background:var(--selection);color:var(--blue);border-color:var(--theme)}
+.current{box-shadow:inset 0 0 0 1px var(--theme)}
+
+@media(max-width:480px){#settings{padding:6px}}
+@media(max-width:720px){.calendarActions{gap:5px}.tools{height:auto;min-height:78px;flex-wrap:wrap;padding:10px 0}h1{white-space:nowrap}}
+
+#timerWindow{position:fixed;inset:0;margin:auto;padding:0;border:1px solid #aeb8c7;width:min(408px,96vw);max-width:96vw;max-height:94dvh;z-index:12;box-shadow:0 16px 52px #14203935;background:white}
+#windowBar{display:flex;align-items:center;gap:0;padding-left:15px;cursor:move;user-select:none;touch-action:none;background:color-mix(in srgb,var(--theme) 11%,#f7f8fa);border-bottom:1px solid var(--line)}
+#windowBar b{margin-right:auto;font-size:13px}
+#windowBar button{font:19px Arial;width:42px;height:36px;border:0;background:transparent}
+#windowBar button:hover{background:#15234412}
+#windowBar #timerClose:hover{background:#ba2337;color:white}
+.timerTabs{display:grid;grid-template-columns:1fr 1fr;background:#f1f3f6}
+.timerTabs button{font-size:14px;color:#616d80;border:0;background:transparent;border-top:3px solid transparent;border-bottom:1px solid var(--line);padding:12px 5px}
+.timerTabs button[aria-selected=true]{background:white;color:var(--blue);border-top-color:var(--theme);border-bottom-color:white}
+#timerWindow [role=tabpanel]{padding:24px 22px;text-align:center}
+#timerWindow .actions{margin:16px 0 0}
+#clock,#pomoClock,#alarmTime{font:600 clamp(40px,11vw,60px)/1.5 Arial;font-variant-numeric:tabular-nums;letter-spacing:-1.5px}
+#timerWindow small{display:block;line-height:1.6}
+#timerWindow a{color:var(--blue)}
+#timerWindow .phase{font-size:13px;color:var(--blue);font-weight:700}
+#alarm{padding:0;border:none;width:100vw;height:100dvh;max-height:none;max-width:none;background:var(--theme);margin:0}
+#alarm::backdrop{background:var(--theme)}
+#alarm[open]{display:grid;place-items:center}
+#alarm section{background:#fff;padding:32px;text-align:center;width:min(360px,90vw)}
+#alarm h2{margin:0}
+
+#alarm .actions{margin-top:12px}
+
+#transfer,#guide{width:36px;height:36px;padding:0}
+#guide{border:0;background:transparent;color:#8995a5;font:700 20px/1 "Segoe UI Symbol","Apple Symbols",sans-serif}
+#guide:hover,#guide:focus-visible{color:var(--blue)}
+#modal:has(.guideBody){width:min(530px,94vw);max-height:85dvh;overflow:auto;padding-top:0}
+#modal:has(.guideBody)>.row{position:sticky;top:0;background:white;padding:17px 0 12px;border-bottom:1px solid var(--line)}
+.guideBody{line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+.guideIntro{padding:12px 14px;background:color-mix(in srgb,var(--theme) 16%,white);border-left:3px solid var(--theme)}
+.guideBody ol{padding-left:22px;margin-bottom:0}
+.guideBody li{margin-top:16px;padding-left:4px}
+.guideBody li::marker{font-weight:bold;color:var(--blue)}
+.guideBody li p{font-size:14px;margin:4px 0 0;color:#445165}
+.shortEvent{--tone:var(--short)}
+.event span{font-variant-numeric:tabular-nums;margin-top:2px}
+.routines .event span{color:inherit;opacity:.85}
+.routines .event b{display:block}
+
+/* Shared controls */
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#form :is(input:not([type]),input[type=date],input[type=number],textarea){
+ height:var(--control);padding:0 8px;border:1px solid var(--edge);
+ background:white;color:var(--ink);font-family:inherit;font-size:var(--field-size);font-weight:400;line-height:1.5;
+ font-variant-numeric:tabular-nums;min-width:0
+}
+#form textarea{height:auto;min-height:74px;padding-block:9px;resize:vertical}
+#form input[type=date]{margin:0;text-align:left}
+#form input[type=date]::-webkit-datetime-edit{padding:0}
+#form input[type=date]::-webkit-date-and-time-value{text-align:left}
+#form input[type=date]:disabled{color:#78828d;background:#f4f5f7;opacity:1}
+#form input[type=number]{margin:0;padding-inline:7px}
+.dateLine,.datePair{margin:var(--section-gap) 0 var(--label-gap);align-items:center}
+.dateLine{display:flex;justify-content:space-between;gap:4px}
+.datePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--label-gap) var(--gap)}
+.dateLine label,.datePair label,.datePair .dateLine{margin:0;white-space:nowrap}
+.openEnd,.buffer,.estimate label{display:flex;align-items:center;gap:6px}
+.openEnd,.buffer small{font-size:12px;font-weight:400;color:var(--subtle)}
+.openEnd{cursor:pointer}
+.openEnd input,.days input{width:14px;height:14px;padding:0;cursor:pointer}
+.openEnd input{margin:0}
+.buffer{flex-wrap:wrap}
+.estimate{display:grid;align-items:center;gap:var(--gap)}
+.durationInputs{grid-template-columns:repeat(2,minmax(0,1fr));max-width:300px}
+.scheduleClock{grid-template-columns:1.25fr 1fr 1fr}
+.estimate label{margin:0;min-width:0;white-space:nowrap}
+.estimate input{max-width:110px}
+.tabs,.switch,.choices,.meridiem{display:flex;align-items:stretch}
+.tabs button,.switch button,.choices label,.meridiem label{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:6px;
+ height:var(--control);flex:1;margin:0;padding:0 6px;min-width:0;
+ border:1px solid var(--edge);font-size:var(--field-size);font-weight:600;white-space:nowrap;cursor:pointer
+}
+:is(.tabs,.switch,.choices,.meridiem)>*+*{margin-left:-1px}
+.choices input,.meridiem input{position:absolute;opacity:0;margin:0;width:1px;height:1px;padding:0}
+:is(.choices,.meridiem) label:focus-within{outline:2px solid var(--blue);outline-offset:1px;z-index:2}
+:is(.choices,.meridiem) label:hover,.days label:hover{background:#f7f9fc}
+:is(.choices,.meridiem) label:has(:checked),.switch button.active,.days label:has(:checked){
+ background:var(--selection);border-color:var(--theme);color:var(--blue);z-index:1
+}
+.choices label{--chip:var(--must)}
+.choices label:has(#want){--chip:var(--want)}
+.choices label:has(#shortTerm),#single:has(#shortTerm:checked) label:has(#must){--chip:var(--short)}
+.choices label::before{content:'';flex:none;width:10px;height:10px;background:var(--chip)}
+.choices:not(.term) label:has(:checked){background:color-mix(in srgb,var(--chip) 24%,white);border-color:var(--chip);color:color-mix(in srgb,var(--chip) 42%,#101722)}
+.tabs button.primary{border-color:var(--blue);z-index:1}
+@media(max-width:420px){
+ #form input[type=date]{padding-inline:4px}
+ .scheduleClock{gap:6px}
+ .meridiem label{padding:0;font-size:13px}
+ .openEnd{gap:3px}
+ .estimate label{gap:4px}
+ .actions{flex-wrap:wrap}
+}
+@media(max-width:360px){
+ .datePair{grid-template-columns:minmax(0,1fr)}
+ .datePair #start{grid-row:2}
+ .datePair .dateLine{margin-top:6px}
+}
+#trackModes:not([hidden]){display:flex;margin-bottom:16px}
+#trackModes button{flex:1;font-size:14px;min-height:40px}
+#trackModes button[aria-pressed=true]{background:#e4f5f5;border-color:#579699;color:#173c42;font-weight:700}
+</style>
+<header>
+<div class="brand">하루계획</div>
+
+<button id="guide" aria-label="하루계획 사용설명서" aria-haspopup="dialog" title="하루계획 사용설명서">ⓘ</button>
+<button id="transfer" class="plain" aria-label="일정 백업" title="일정 백업"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M3 14v7h18v-7"/></svg></button>
+<button id="settings" popovertarget="preferences"><svg viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20c1.8 0 2.6-1.8 1.6-3.1-1.4-1.8-.2-3.9 2-3.9H18c2.4 0 4-1.8 4-4.2C22 5.8 17.1 2 12 2Z"/><g fill="currentColor" stroke="none"><circle cx="6.5" cy="12" r="1.4"/><circle cx="9" cy="7.5" r="1.4"/><circle cx="14" cy="6.5" r="1.4"/><circle cx="18" cy="10" r="1.4"/></g></svg>설정</button>
+</header>
+<main>
+<div class="tools">
+<h1 id="month"></h1>
+<button class="plain" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+<button class="plain" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+<button id="today">오늘</button>
+<div class="calendarActions">
+<button id="focusBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8.5"/><path d="M9 2h6M12 5V2M18 8l2-2M12 9v5l3 2"/></svg><span id="timerLabel">집중<span class="wide"> 타이머</span></span></button>
+<button class="primary" id="add" aria-label="일정 추가"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span class="wide">일정 추가</span></button>
+</div>
+</div>
+<div id="preferences" popover>
+<div class="row"><h2>캘린더 설정</h2><button class="plain" popovertarget="preferences" popovertargetaction="hide" aria-label="닫기">×</button></div>
+<div class="field">한 주의 시작</div>
+<div class="switch"><button id="sun">일요일</button><button id="mon">월요일</button></div>
+<div class="field">컬러 팔레트</div>
+<div id="palette"></div>
+<small>장기의 두 항목에 같은 색을 선택하면 서로 바뀝니다.</small>
+</div>
+<section id="undated" hidden><b>언젠가 하고 싶은 일</b><div id="loose"></div></section>
+<div id="calendar" tabindex="0" role="region" aria-label="연속 달력"></div>
+</main>
+<dialog id="modal"></dialog>
+<dialog id="timerWindow" aria-label="집중 타이머">
+ <div id="windowBar"><b>집중 타이머</b><button id="timerMin" aria-label="최소화">−</button><button id="timerClose" aria-label="창 닫기">×</button></div>
+ <div class="timerTabs" role="tablist" aria-label="타이머 종류">
+  <button id="trackTab" role="tab" aria-selected="true" aria-controls="trackPanel">집중 트래커</button>
+  <button id="pomoTab" role="tab" aria-selected="false" aria-controls="pomoPanel" tabindex="-1">뽀모도로 타이머</button>
+ </div>
+ <section id="trackPanel" role="tabpanel" aria-labelledby="trackTab">
+  <div id="trackModes" hidden><button id="autoTrack" aria-pressed="true">자동 감지</button><button id="manualTrack" aria-pressed="false">수동 측정</button></div>
+  <div id="reason"  class="phase"></div><div id="clock" role="timer">00:00</div>
+  <small id="scope"></small>
+  <small id="connectHelp" hidden>다른 앱의 입력을 감지하려면 하루계획실행.cmd를 실행하고 이 페이지를 새로고침하세요. <a href="http://127.0.0.1:17836/" target="_blank" rel="noopener">Windows용 달력 열기</a></small>
+  <div class="actions"><button id="reset">초기화</button><button id="toggle" class="primary">시작</button></div>
+ </section>
+ <section id="pomoPanel" role="tabpanel" aria-labelledby="pomoTab" hidden>
+  <div id="pomoPhase" class="phase">집중 시간</div><div id="pomoClock" role="timer">25:00</div>
+  <small>25분 집중 · 5분 휴식</small>
+  <div class="actions"><button id="pomoReset">초기화</button><button id="pomoToggle" class="primary">시작</button></div>
+ </section>
+</dialog>
+<dialog id="alarm" role="alertdialog" aria-labelledby="alarmMessage">
+ <section><h2 id="alarmMessage"></h2><div id="alarmTime">00:00</div>
+ <div class="actions"><button id="alarmAck">확인</button><button class="primary" id="alarmNext">휴식 시작</button></div></section>
+</dialog>
+<script src="haru-session.js"></script>
+<script src="timer.js"></script>
+<script src="app.js"></script>
+</html>
+
